@@ -1,0 +1,112 @@
+Actúa como un ingeniero frontend senior y diseñador de producto. Construye una landing page completa y de calidad profesional para "Wayra", un producto de IA creado por el equipo Kairox. Entrega código listo para producción, no un prototipo.
+
+# 0. REGLA CLAVE: QUÉ SE MUESTRA Y QUÉ NO
+La landing vende el PRODUCTO. NO debe mostrar en ninguna parte de la interfaz: nombre del hackathon, organizadores, DSC PUCP, IA-PUCP, mentores, jurado, rúbrica, premios, fechas del evento ni referencias a "el reto". Tampoco "Hackathon" en footer, meta tags o títulos. La sección 1 es contexto interno para que entiendas el producto; úsalo para redactar, pero no lo cites.
+
+# 1. CONTEXTO INTERNO (no mostrar como "reto")
+- Wayra hace downscaling meteorológico con IA: convierte un pronóstico global GFS (celdas de ~27 km, se actualiza cada 6 h) en un mapa de temperatura de 3 km, usando un modelo que además recibe el relieve (elevación de 115 a 5,780 m en la zona de ejemplo).
+- Lo hace en una fracción de segundo; un modelo físico regional a 3 km toma horas de cómputo y requiere especialistas.
+- En los Andes puede haber más de 30 °C de diferencia entre un valle y un nevado a la misma hora; el pronóstico global da una sola cifra para ambos.
+- Dato de ejemplo real para visuales: 24 de junio de 2024, 6:00 a. m. (Lima). Rango de entrada: -7 a 16 °C (27 km). Rango de salida: -12 a 24 °C (3 km). Zona: de valles de la costa a la Cordillera Blanca.
+- Flujo: entra el GFS de Open-Meteo, el modelo suma el relieve, sale el mapa de 3 km. El GFS es solo entrada del modelo en producción, no se usa para reentrenarlo.
+- Usuario objetivo: andinistas y guías de montaña (Cordillera Blanca, Áncash). Decisión real: si se sube o no, y a qué hora, según viento y frío en la ruta. Casos secundarios: agricultores (heladas por zona) y municipios (riesgo por distrito).
+
+# 2. IDENTIDAD
+- Producto: Wayra (quechua: "viento"). Equipo: Kairox (de "kairós", el momento justo).
+- Tono: andino, sobrio, preciso. Frases cortas. Cero exageraciones de marketing.
+- Idioma: español (es-PE). Deja la estructura lista para agregar otro idioma, sin implementarlo.
+- Honestidad: no inventes métricas. Todo número de resultados va como placeholder visible "PENDIENTE", definido en un solo archivo de datos.
+
+# 3. STACK (el proyecto base YA EXISTE)
+El scaffold ya está creado con Vite + React 18 + TypeScript + Tailwind 3 + Framer Motion + Vitest + Prettier, con carpetas y archivos vacíos. No lo recrees: llena los archivos existentes.
+- TypeScript estricto, sin `any`.
+- Tailwind con design tokens en tailwind.config (colores ink y glacier ya definidos; extiéndelos si hace falta).
+- Framer Motion solo para animaciones de entrada; el resto con CSS.
+- ESLint (con jsx-a11y) + Prettier. Scripts: dev, build, preview, lint, typecheck, test.
+- Vitest + Testing Library para componentes con lógica: Counter, Accordion, BeforeAfterSlider, useActiveSection.
+- Workflow de GitHub Actions ya creado en .github/workflows/ci.yml.
+
+# 4. ARQUITECTURA (simple, sin DDD ni Clean Architecture)
+src/
+  components/
+    layout/      Navbar, Footer, Section, Container
+    sections/    Hero, Manifiesto, Producto, Tesis, Asistente, Campo, Equipo, Faq
+    ui/          Button, Card, Badge, Accordion, Counter, SectionLabel, BeforeAfterSlider
+    visuals/     GridToMap, ChatMockup, AppMockup
+  data/          content.ts, metrics.ts, team.ts, faq.ts, navigation.ts
+  hooks/         useActiveSection, useReducedMotion, useInView, useCountUp
+  lib/           api.ts, cn.ts, constants.ts
+  types/         index.ts
+  styles/        globals.css
+
+Reglas:
+- Un componente por archivo, props tipadas. Ningún texto o cifra hardcodeado en JSX: todo sale de `data/`.
+- Sin estado global ni prop drilling excesivo.
+- `lib/api.ts`: cliente tipado hacia el backend (FastAPI) configurable con `VITE_API_URL`. Si la API no responde, activa automáticamente un modo mock para que la demo nunca se vea rota. Documenta el contrato request/response con tipos.
+- Variables de entorno documentadas en `.env.example`.
+
+# 5. ESTILO VISUAL
+- Tema oscuro casi negro, minimalista y editorial.
+- Titulares en MAYÚSCULAS, bold, grandes (Montserrat); cuerpo en Inter (ya cargadas en index.html).
+- Blanco y grises, con un único acento frío (glacier: azul/cian suave).
+- Etiquetas de sección pequeñas, mayúsculas y letras espaciadas ("01 · MANIFIESTO").
+- Líneas divisorias finas, tarjetas con borde sutil y esquinas redondeadas.
+- Mobile first, verificado en 360, 768 y 1280 px.
+- Animaciones suaves de entrada al scroll; respeta `prefers-reduced-motion`.
+
+# 6. SECCIONES (en este orden)
+
+## Navbar
+Fija, fondo translúcido con blur. Logo "Wayra", anclas a cada sección con resaltado de la activa (IntersectionObserver), botón "Probar demo". Menú hamburguesa accesible en móvil.
+
+## HERO
+- Etiqueta: "KAIROX · WAYRA"
+- Título: "El viento de los Andes, valle por valle."
+- Subtítulo: Wayra convierte pronósticos de 27 km en mapas de 3 km en una fracción de segundo.
+- Botones: "Probar la demo" (primario) y "Cómo funciona" (baja a 02).
+- Visual GridToMap: grilla gruesa de celdas grises que se transforma en un mapa de relieve de alta resolución al cargar y al pasar el cursor o tocar. Generado por código (canvas o SVG, ruido procedural), sin imágenes externas. Con reduced motion, muestra el estado final estático.
+
+## 01 · MANIFIESTO
+Frase grande y poética: en los Andes el clima cambia cada pocos kilómetros y hoy una sola cifra describe un valle y un nevado. Tres cifras con contador animado: "27 km → 3 km", "+30 °C en pocos kilómetros", "segundos, no horas".
+
+## 02 · PRODUCTO
+Qué es Wayra, para quién y qué decisión ayuda a tomar. Flujo de 3 pasos con íconos SVG: (1) entra el pronóstico GFS, (2) la IA suma el relieve, (3) sale el mapa de 3 km. AppMockup en HTML/CSS: mapa de ruta con viento y temperatura. Botón "Abrir Wayra".
+
+## 03 · TESIS
+- Problema: dos tarjetas. Pronóstico global (27 km, gratis, cada 6 h, una sola cifra para valle y nevado) vs. Modelo físico regional (3 km, ve el relieve, horas de cómputo y especialistas).
+- Hipótesis: "¿Puede una IA dar el detalle de 3 km en una fracción de segundo?"
+- Arquitectura del modelo explicada simple, con diagrama SVG entrada → modelo → salida. Aclara que el modelo se entrena con datos de referencia de 3 km y que en uso recibe el GFS de Open-Meteo como entrada.
+- Resultados con placeholders "PENDIENTE": puntaje del modelo vs. línea base (~0.40), tiempo de inferencia, y comparador antes/después con BeforeAfterSlider accesible (teclado y táctil).
+- Link al repositorio de GitHub.
+
+## 04 · ASISTENTE
+Un asistente en lenguaje natural traduce el mapa a recomendaciones concretas. ChatMockup con 3 mensajes de ejemplo: pregunta "¿Puedo subir al Pisco mañana?", respuesta con ventana horaria, viento, sensación térmica y recomendación. Mención opcional de respuestas en quechua. Mensajes desde `data/`.
+
+## 05 · CAMPO
+Tarjetas de casos de uso: Andinistas y guías (viento y frío en la ruta), Agricultores (alerta de heladas por zona), Municipios (reportes de riesgo por distrito). Destaca un caso concreto con zona, hora y decisión tomada.
+
+## EL EQUIPO DETRÁS DE WAYRA
+Grilla responsive con foto circular en blanco y negro (grayscale), nombre, rol y una línea. Datos en `data/team.ts`. Integrantes reales:
+1. Dhilsen Mallqui Vilca
+2. Diego Ramos Hinostroza
+3. Giussepe Taquiri Calderon
+4. Cielo Cordero Casavilca
+Rol y descripción de cada uno: "PENDIENTE". No inventes cargos ni biografías. Foto en /team/dhilsen.jpg, /team/diego.jpg, /team/giussepe.jpg, /team/cielo.jpg, con avatar de iniciales como fallback si falta la imagen. `loading="lazy"`, dimensiones explícitas y alt descriptivo.
+
+## PREGUNTAS FRECUENTES
+Acordeón accesible (aria-expanded, aria-controls, teclado). Preguntas: ¿De dónde sale la data? ¿Qué tan precisa es? ¿Reemplaza a SENAMHI o a un modelo físico? ¿Cuánto demora? ¿Funciona fuera de la zona de entrenamiento? ¿Cómo lo corro en local? Respuestas honestas; si algo no está medido, dilo.
+
+## FOOTER
+Logo Wayra, descripción de una línea, links (GitHub, Demo, Video), contacto y la marca "Hecho por Kairox". Sin créditos de evento ni organizadores.
+
+# 7. CALIDAD (criterios de aceptación)
+- Accesibilidad: HTML semántico, un solo h1, jerarquía correcta, contraste WCAG AA, foco visible, skip link, todo operable con teclado.
+- Rendimiento: Lighthouse ≥ 90 en Performance, Accessibility, Best Practices y SEO. Code splitting en secciones pesadas, sin layout shift.
+- SEO: title y meta description centrados en Wayra, Open Graph, Twitter Card, favicon, lang="es", robots.txt. Sin menciones al evento.
+- Robustez: ErrorBoundary global, estados de carga y error en llamadas a la API, sin errores en consola.
+- Código: sin código muerto, nombres descriptivos, comentarios solo donde aporten.
+
+# 8. ENTREGABLES
+1. Código completo archivo por archivo, empezando por los archivos de `data/` y los tipos.
+2. README: descripción, requisitos, instalación y ejecución local, variables de entorno, scripts, decisiones técnicas y despliegue en Vercel/Netlify.
+3. Checklist final de qué reemplazar: métricas reales, roles del equipo, fotos, links de GitHub y video, URL de la demo.
